@@ -1,28 +1,83 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weekend Wars – Test login</title><style>body{font:16px system-ui;background:#111;color:#f4f4f4;margin:0;padding:32px 16px}main{max-width:480px;margin:50px auto;padding:28px;background:#202024;border:1px solid #444;border-radius:16px}h1{margin-top:0}input,button{box-sizing:border-box;width:100%;padding:14px;margin:8px 0;border-radius:8px;font:inherit}input{background:#111;color:white;border:1px solid #777}button{background:#c52b3c;color:white;border:0;cursor:pointer}small{color:#bbb}#status{white-space:pre-wrap;line-height:1.5}</style></head><body><main><h1>WEEKEND WARS</h1><p>Test: persoonlijke uitnodiging</p><input id="code" placeholder="WW-..." autocomplete="off" aria-label="Persoonlijke code"><button id="go">Ontgrendel</button><button id="out" style="background:#444">Testsessie wissen</button><p id="status" role="status">Nog niet aangemeld.</p><small>Dit is een aparte testpagina. De bestaande Weekend Wars 6.0 blijft ongewijzigd.</small></main><script type="module">
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weekend Wars 9.0 – Aanmelden</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;background:#111;color:#f4f4f4;margin:0;padding:24px 16px}main{max-width:480px;margin:32px auto;padding:24px;background:#202024;border:1px solid #444;border-radius:16px}h1{color:#ff5969;margin:0}small,p{line-height:1.5}small{color:#bbb}label{display:block;margin-top:12px}input,button,select{width:100%;padding:12px;margin:6px 0;border-radius:8px;font:inherit}input,select{background:#111;color:white;border:1px solid #777}button{background:#b52335;color:white;border:0;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}button.secondary{background:#444}hr{border:0;border-top:1px solid #444;margin:20px 0}[hidden]{display:none!important}#status{white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head><body><main>
+<h1>WEEKEND WARS</h1><small>MOOSHOAFZENGERS · 9.0 · Ontwikkelversie</small>
+<p id="status" role="status" aria-live="polite">Sessie controleren…</p>
+<section id="invite" hidden><form id="inviteForm"><label for="code">Persoonlijke uitnodigingscode</label><input id="code" placeholder="WW-..." autocomplete="off" required><button>Ontgrendel</button></form></section>
+<section id="account" hidden><hr><form id="accountForm"><label for="email">E-mailadres bestaand account</label><input id="email" type="email" autocomplete="username" required><label for="password">Wachtwoord</label><input id="password" type="password" autocomplete="current-password" required><button>Aanmelden</button></form></section>
+<section id="profile" hidden><label for="edition">Weekendeditie</label><select id="edition"></select><p id="welcome"></p><p id="roles"></p><button id="player" disabled hidden>Spelersdashboard – binnenkort</button><button id="admin" disabled hidden>Beheerdersdashboard – binnenkort</button><small id="navNote"></small></section>
+<button id="retry" class="secondary" hidden>Opnieuw controleren</button>
+<button id="out" class="secondary" hidden>Uitloggen</button>
+</main><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-// Replace ONLY these two public values; NEVER use a service_role or secret key.
 const PROJECT_URL='https://zdezfkqmhbociagldlgo.supabase.co';
 const PUBLISHABLE_KEY='sb_publishable_c-MVxESLRtAU1xtzZyD1Gg_ytJB18pR';
-const status=document.getElementById('status');
-if(PROJECT_URL.startsWith('PASTE_'))status.textContent='Vul eerst de project-URL en publishable key in het HTML-bestand in.';
-else {
- const sb=createClient(PROJECT_URL,PUBLISHABLE_KEY);
- async function showSession(){const {data:{user},error}=await sb.auth.getUser();if(error||!user)return;const {data}=await sb.from('players').select('display_name,weekend_id').eq('auth_user_id',user.id).maybeSingle();if(data)status.textContent=`Welkom, ${data.display_name}! Je persoonlijke sessie werkt.`;else status.textContent='Gastsessie actief. Voer je uitnodigingscode in.';}
- document.getElementById('go').onclick=async()=>{const btn=document.getElementById('go');btn.disabled=true;status.textContent='Code controleren...';try{let {data:{session},error}=await sb.auth.getSession();
-let user=session?.user;if(error)throw new Error('Sessiecontrole: '+error.message);if(!user){const r=await sb.auth.signInAnonymously();if(r.error)throw new Error('Anoniem aanmelden: '+r.error.message);}
-const result=await sb.rpc('redeem_weekend_invite',{p_code:document.getElementById('code').value});
-
-if(result.error)throw new Error('Uitnodigingscode: '+result.error.message);
-
-const speler=result.data?.[0];
-
-if(!speler?.player_id){
-  throw new Error(speler?.player_name||'Ongeldige of gebruikte uitnodigingscode.');
+const sb=createClient(PROJECT_URL,PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+let busy=false, revision=0, profiles=[], activeUid=null, queued=false;
+const status=message=>{$('status').textContent=message};
+function clearProfile(){profiles=[];$('profile').hidden=true;$('edition').replaceChildren();$('welcome').textContent='';$('roles').textContent='';$('player').hidden=true;$('admin').hidden=true;$('navNote').textContent=''}
+function clearView(){clearProfile();$('invite').hidden=true;$('account').hidden=true;$('out').hidden=true;$('retry').hidden=true}
+function lock(value){busy=value;for(const e of document.querySelectorAll('form input,form button,#out,#retry,#edition'))e.disabled=value}
+function renderProfile(){
+ const p=profiles[Number($('edition').value)];if(!p){clearProfile();return}
+ const roles=p.roles;
+ $('welcome').textContent='Welkom, '+p.player_name+'!';
+ $('roles').textContent='Rollen: '+(roles.join(', ')||'geen');
+ $('player').hidden=!roles.includes('player');
+ $('admin').hidden=!roles.some(r=>['reviewer','game_master','owner'].includes(r));
+ $('navNote').textContent=$('player').hidden&&$('admin').hidden?'Geen toegang: er zijn geen geldige rollen toegekend.':'Dashboardnavigatie wordt geactiveerd zodra beide dashboards gereed zijn.';
 }
-
-status.textContent=`Welkom, ${speler.player_name}! Je code is geaccepteerd.`;
-}catch(e){status.textContent='Niet gelukt: '+e.message;}finally{btn.disabled=false;}};
- document.getElementById('out').onclick=async()=>{await sb.auth.signOut();status.textContent='Sessie gewist. Een gebruikte uitnodigingscode kan niet opnieuw worden ingewisseld.';};
- showSession();
+async function verifiedUser(){
+ const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
+ if(!session)return null;
+ const {data:{user},error:ue}=await sb.auth.getUser();if(ue)throw ue;
+ if(!user||user.id!==session.user.id)throw Error('Sessie gewijzigd. Probeer opnieuw.');
+ return user;
 }
+async function refresh(){
+ const ticket=++revision;clearView();status('Sessie controleren…');
+ try{
+  const user=await verifiedUser();if(ticket!==revision)return;
+  activeUid=user?.id??null;
+  if(!user){$('invite').hidden=false;$('account').hidden=false;status('Meld je aan met je uitnodigingscode of bestaande account.');return}
+  $('out').hidden=false;
+  const {data,error}=await sb.rpc('get_my_weekend_roles');if(error)throw error;
+  const current=await verifiedUser();if(ticket!==revision)return;
+  if(current?.id!==user.id){scheduleRefresh();return}
+  if(!Array.isArray(data)||data.some(p=>!p.player_id||!p.weekend_id||!Array.isArray(p.roles)||p.roles.some(r=>typeof r!=='string')))throw Error('Ongeldig profiel ontvangen.');
+  profiles=data;
+  if(!profiles.length){$('invite').hidden=false;status('Account nog niet gekoppeld. Voer je persoonlijke uitnodigingscode in.');return}
+  profiles.forEach((p,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=p.weekend_title;$('edition').append(o)});
+  $('profile').hidden=false;renderProfile();status('Persoonlijke sessie actief.');
+ }catch(e){if(ticket!==revision)return;clearView();$('retry').hidden=false;$('out').hidden=false;status('Sessiecontrole mislukt. Controleer je verbinding en probeer opnieuw.')}
+}
+function scheduleRefresh(){if(queued)return;queued=true;setTimeout(async()=>{queued=false;if(!busy)await refresh()},0)}
+async function action(work){
+ if(busy)return;lock(true);++revision;clearView();status('Even geduld…');
+ try{await work();await refresh()}catch(e){await refresh();status('Niet gelukt: '+(e?.message||'Onbekende fout.'))}finally{lock(false)}
+}
+$('inviteForm').onsubmit=e=>{e.preventDefault();const code=$('code').value.trim();$('code').value='';action(async()=>{
+ let user=await verifiedUser();
+ if(!user){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;user=await verifiedUser()}
+ if(!user)throw Error('Geen geldige sessie.');
+ const existing=await sb.rpc('get_my_weekend_roles');if(existing.error)throw existing.error;
+ if(!Array.isArray(existing.data))throw Error('Profielcontrole mislukt.');
+ if(existing.data.length)throw Error('Dit account is al gekoppeld.');
+ const current=await verifiedUser();if(current?.id!==user.id)throw Error('Sessie gewijzigd.');
+ const r=await sb.rpc('redeem_weekend_invite',{p_code:code});if(r.error)throw r.error;
+ if(!r.data?.[0]?.player_id)throw Error(r.data?.[0]?.player_name||'Ongeldige of gebruikte uitnodigingscode.');
+})};
+$('accountForm').onsubmit=e=>{e.preventDefault();const email=$('email').value.trim(),password=$('password').value;$('password').value='';action(async()=>{
+ if(await verifiedUser())throw Error('Log eerst uit voordat je van account wisselt.');
+ const r=await sb.auth.signInWithPassword({email,password});if(r.error)throw r.error;
+})};
+$('out').onclick=()=>{if(busy)return;if(!confirm('Uitloggen? Bij een gastaccount kan een gebruikte uitnodigingscode niet opnieuw worden gebruikt.'))return;action(async()=>{const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error;$('code').value='';$('password').value='';$('email').value=''})};
+$('retry').onclick=()=>{if(!busy)action(async()=>{})};
+$('edition').onchange=renderProfile;
+sb.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id??null;if(uid!==activeUid){++revision;clearView();scheduleRefresh()}});
+window.addEventListener('pageshow',e=>{if(e.persisted){++revision;clearView();scheduleRefresh()}});
+refresh();
 </script></body></html>
