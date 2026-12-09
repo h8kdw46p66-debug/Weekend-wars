@@ -16,7 +16,7 @@ const PROJECT_URL='https://zdezfkqmhbociagldlgo.supabase.co';
 const PUBLISHABLE_KEY='sb_publishable_c-MVxESLRtAU1xtzZyD1Gg_ytJB18pR';
 const sb=createClient(PROJECT_URL,PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
-let busy=false, revision=0, profiles=[], activeUid=null, queued=false;
+let busy=false, revision=0, profiles=[], activeUid=null, queued=false, refreshPending=false;
 const status=message=>{$('status').textContent=message};
 function clearProfile(){profiles=[];$('profile').hidden=true;$('edition').replaceChildren();$('welcome').textContent='';$('roles').textContent='';$('player').hidden=true;$('admin').hidden=true;$('navNote').textContent=''}
 function clearView(){clearProfile();$('invite').hidden=true;$('account').hidden=true;$('out').hidden=true;$('retry').hidden=true}
@@ -54,10 +54,10 @@ async function refresh(){
   $('profile').hidden=false;renderProfile();status('Persoonlijke sessie actief.');
  }catch(e){if(ticket!==revision)return;clearView();$('retry').hidden=false;$('out').hidden=false;status('Sessiecontrole mislukt. Controleer je verbinding en probeer opnieuw.')}
 }
-function scheduleRefresh(){if(queued)return;queued=true;setTimeout(async()=>{queued=false;if(!busy)await refresh()},0)}
+function scheduleRefresh(){refreshPending=true;if(queued||busy)return;queued=true;setTimeout(async()=>{queued=false;if(busy)return;if(refreshPending){refreshPending=false;await refresh()}},0)}
 async function action(work){
  if(busy)return;lock(true);++revision;clearView();status('Even geduld…');
- try{await work();await refresh()}catch(e){await refresh();status('Niet gelukt: '+(e?.message||'Onbekende fout.'))}finally{lock(false)}
+ try{await work();await refresh()}catch(e){await refresh();status('Niet gelukt: '+(e?.message||'Onbekende fout.'))}finally{lock(false);if(refreshPending)scheduleRefresh()}
 }
 $('inviteForm').onsubmit=e=>{e.preventDefault();const code=$('code').value.trim();$('code').value='';action(async()=>{
  let user=await verifiedUser();
@@ -66,8 +66,10 @@ $('inviteForm').onsubmit=e=>{e.preventDefault();const code=$('code').value.trim(
  const existing=await sb.rpc('get_my_weekend_roles');if(existing.error)throw existing.error;
  if(!Array.isArray(existing.data))throw Error('Profielcontrole mislukt.');
  if(existing.data.length)throw Error('Dit account is al gekoppeld.');
- const current=await verifiedUser();if(current?.id!==user.id)throw Error('Sessie gewijzigd.');
- const r=await sb.rpc('redeem_weekend_invite',{p_code:code});if(r.error)throw r.error;
+ const {data:{session},error:sessionError}=await sb.auth.getSession();if(sessionError)throw sessionError;
+ if(!session?.access_token||session.user.id!==user.id)throw Error('Sessie gewijzigd.');
+ const pinned=createClient(PROJECT_URL,PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=>session.access_token});
+ const r=await pinned.rpc('redeem_weekend_invite',{p_code:code});if(r.error)throw r.error;
  if(!r.data?.[0]?.player_id)throw Error(r.data?.[0]?.player_name||'Ongeldige of gebruikte uitnodigingscode.');
 })};
 $('accountForm').onsubmit=e=>{e.preventDefault();const email=$('email').value.trim(),password=$('password').value;$('password').value='';action(async()=>{
