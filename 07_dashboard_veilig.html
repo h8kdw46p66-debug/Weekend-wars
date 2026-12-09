@@ -1,12 +1,19 @@
 <!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weekend Wars | Speler</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101013;color:#f7f7f8;font:16px/1.5 system-ui,sans-serif}.wrap{max-width:850px;margin:auto;padding:20px 15px 55px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #393940;padding-bottom:15px}.logo{font-weight:900;letter-spacing:.12em}.logo span{color:#ed5263}h1{font-size:clamp(28px,6vw,40px)}h2{font-size:20px;margin:0 0 10px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.13em;color:#f16b79;text-transform:uppercase}.muted,small{color:#b8b8bf}.card{background:#1e1e23;border:1px solid #393940;border-radius:14px;padding:18px;margin:14px 0}.item{padding:16px 0;border-top:1px solid #393940}.item:first-child{border-top:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{font-size:32px;font-weight:800}button{background:#b8293c;border:0;border-radius:9px;color:#fff;padding:11px 14px;font:inherit;cursor:pointer}button.secondary{background:#38383f}button.approve{background:#24734c}button.reject{background:#923541}button:disabled{opacity:.5;cursor:not-allowed}input,select{width:100%;padding:11px;margin:8px 0;background:#111115;color:#fff;border:1px solid #55555d;border-radius:8px;font:inherit}label{display:block;margin-top:10px;font-weight:600}.notice{background:#2a2226;border:1px solid #61323a;padding:13px;border-radius:9px;white-space:pre-wrap}.status{color:#ffb2b9;font-size:14px;margin:8px 0}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.lbrow{display:flex;align-items:center;gap:12px;padding:12px 8px;border-bottom:1px solid #393940}.lbrow.me{background:#342329;border-radius:9px}.lbname{flex:1}.rank{font-size:22px;min-width:36px}.preview{max-width:100%;max-height:340px;border-radius:9px;margin:10px 0}.mission-tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:#34343d;color:#eee;margin:6px 0}.mission-tag.group{background:#402d43;color:#ffc8f5}.mission-section{margin-top:20px}.mission-section h3{font-size:16px;margin:14px 0 4px}.item.done{opacity:.78}.item .status{margin-top:8px}a{color:#ff8992}[hidden]{display:none!important}@media(max-width:460px){.grid{grid-template-columns:1fr}}
-</style></head><body><div class="wrap"><header><div class="logo">WEEKEND <span>WARS</span></div><button id="refresh" class="secondary">Vernieuwen</button></header><p class="eyebrow">Münster 2027 · Speler</p><h1 id="welcome">Je dossier wordt geladen…</h1><p class="muted" id="subtitle"></p><div id="message" class="notice">Verbinding controleren…</div><div id="dashboard" hidden><div class="grid"><div class="card"><div class="eyebrow">Jouw punten</div><div id="points" class="stat">0</div></div><div class="card"><div class="eyebrow">Status</div><strong>Speler actief</strong></div></div><section class="card"><h2>🏆 Live klassement</h2><div id="leaderboard"></div><small id="updated"></small></section><section class="card"><h2>🎁 Verdiende bonuspunten</h2><p class="muted">Bekijk wie extra punten heeft verdiend en waarom.</p><div id="bonusHistory"></div></section><section class="card"><h2>Weekendplanning</h2><div id="activities"></div></section><section class="card"><h2>🔒 Binnenkort beschikbaar</h2><div id="upcoming"></div></section><section class="card"><h2>Geheime missies</h2><div id="missions"></div></section><section class="card"><h2>Getuigenverzoeken</h2><p class="muted">Bevestig alleen missies die je zelf hebt gezien.</p><div id="requests"></div></section><small>Weekend Wars 9.0</small></div></div><script type="module">import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';const sb=createClient('https://zdezfkqmhbociagldlgo.supabase.co','sb_publishable_c-MVxESLRtAU1xtzZyD1Gg_ytJB18pR',);const $=id=>document.getElementById(id);const check=(e)=>{if(e)throw Error(e.message)};const el=(tag,txt,cls)=>{const x=document.createElement(tag);x.textContent=txt??'';if(cls)x.className=cls;return x};const notice=t=>{$('message').hidden=false;$('message').textContent=t};const clearNotice=()=>{$('message').hidden=true};
-let me=null,timer=null,lbBusy=false;
+</style></head><body><div class="wrap"><header><div class="logo">WEEKEND <span>WARS</span></div><a href="04_test_login.html">Terug naar inlogscherm</a><button id="refresh" class="secondary">Vernieuwen</button></header><p class="eyebrow" id="editionLabel">Speler</p><h1 id="welcome">Je dossier wordt geladen…</h1><p class="muted" id="subtitle"></p><div id="message" class="notice">Verbinding controleren…</div><div id="dashboard" hidden><div class="grid"><div class="card"><div class="eyebrow">Jouw punten</div><div id="points" class="stat">0</div></div><div class="card"><div class="eyebrow">Status</div><strong>Speler actief</strong></div></div><section class="card"><h2>🏆 Live klassement</h2><div id="leaderboard"></div><small id="updated"></small></section><section class="card"><h2>🎁 Verdiende bonuspunten</h2><p class="muted">Bekijk jouw bonuspunten en waarom je ze hebt verdiend.</p><div id="bonusHistory"></div></section><section class="card"><h2>Weekendplanning</h2><div id="activities"></div></section><section class="card"><h2>🔒 Binnenkort beschikbaar</h2><div id="upcoming"></div></section><section class="card"><h2>Geheime missies</h2><div id="missions"></div></section><section class="card"><h2>Getuigenverzoeken</h2><p class="muted">Bevestig alleen missies die je zelf hebt gezien.</p><div id="requests"></div></section><small>Weekend Wars 9.0</small></div></div><script type="module">import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';const sb=createClient('https://zdezfkqmhbociagldlgo.supabase.co','sb_publishable_c-MVxESLRtAU1xtzZyD1Gg_ytJB18pR',);const $=id=>document.getElementById(id);const check=(e)=>{if(e)throw Error(e.message)};const el=(tag,txt,cls)=>{const x=document.createElement(tag);x.textContent=txt??'';if(cls)x.className=cls;return x};const notice=t=>{$('message').hidden=false;$('message').textContent=t};const clearNotice=()=>{$('message').hidden=true};
+let me=null,timer=null,lbBusy=false,loading=false,writing=false,epoch=0,uid=null,client=null,refreshPending=false,bonusBusy=false;
+function valid(t){return t===epoch&&me!==null}
+function wipe(){epoch++;me=null;client=null;if(timer)clearInterval(timer);timer=null;$('dashboard').hidden=true;for(const id of ['leaderboard','bonusHistory','activities','upcoming','missions','requests','subtitle','updated'])$(id).replaceChildren();$('points').textContent='0';$('welcome').textContent='Je dossier wordt geladen…';$('editionLabel').textContent='Speler';}
+function schedule(){refreshPending=true;setTimeout(()=>{if(!loading&&!writing&&refreshPending){refreshPending=false;load()}},0)}
+async function writeClient(t){if(!valid(t))throw Error('Sessie gewijzigd.');const {data:{user},error}=await sb.auth.getUser();check(error);if(!valid(t)||user?.id!==uid)throw Error('Sessie gewijzigd.');const {data:{session},error:se}=await sb.auth.getSession();check(se);if(!valid(t)||session?.user?.id!==uid||!session.access_token)throw Error('Sessie gewijzigd.');const pinned=createClient('https://zdezfkqmhbociagldlgo.supabase.co','sb_publishable_c-MVxESLRtAU1xtzZyD1Gg_ytJB18pR',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=>session.access_token});const r=await pinned.rpc('get_my_weekend_roles');check(r.error);if(!valid(t)||!r.data?.some(p=>p.player_id===me.id&&p.roles?.includes('player')))throw Error('Geen spelersrechten.');return pinned}
+function finishWrite(){writing=false;if(refreshPending)schedule()}
+
 function row(parent,title,detail){const d=el('div','','item');d.append(el('strong',title),el('div',detail,'muted'));parent.append(d)}
-async function leaderboard(){if(!me||lbBusy)return;lbBusy=true;try{const {data,error}=await sb.rpc('get_weekend_leaderboard');check(error);$('leaderboard').replaceChildren();(data||[]).forEach((p,i)=>{const r=el('div','','lbrow');if(p.player_name===me.display_name)r.classList.add('me');r.append(el('div',i===0?'🥇':i===1?'🥈':i===2?'🥉':String(i+1),'rank'),el('div',p.player_name+(p.player_name===me.display_name?' (jij)':''),'lbname'),el('strong',p.total_points+' pt'));$('leaderboard').append(r);if(p.player_name===me.display_name)$('points').textContent=p.total_points});$('updated').textContent='Bijgewerkt: '+new Date().toLocaleTimeString('nl-NL')}catch(e){$('updated').textContent='Klassement: '+e.message}finally{lbBusy=false}}
+async function leaderboard(){if(!me||lbBusy)return;const t=epoch,api=client;lbBusy=true;try{const {data,error}=await api.rpc('get_weekend_leaderboard');check(error);if(!valid(t))return;$('leaderboard').replaceChildren();(data||[]).forEach((p,i)=>{const r=el('div','','lbrow');if(p.player_name===me.display_name)r.classList.add('me');r.append(el('div',i===0?'🥇':i===1?'🥈':i===2?'🥉':String(i+1),'rank'),el('div',p.player_name+(p.player_name===me.display_name?' (jij)':''),'lbname'),el('strong',p.total_points+' pt'));$('leaderboard').append(r);if(p.player_name===me.display_name)$('points').textContent=p.total_points});$('updated').textContent='Bijgewerkt: '+new Date().toLocaleTimeString('nl-NL')}catch(e){if(valid(t))$('updated').textContent='Klassement: '+e.message}finally{lbBusy=false}}
 async function bonuses(){
-  const {data,error}=await sb.rpc('get_weekend_bonuses');
-  check(error);
+  if(!me||bonusBusy)return;const t=epoch,api=client;bonusBusy=true;try{
+  const {data,error}=await api.rpc('get_weekend_bonuses');
+  check(error);if(!valid(t))return;data.splice(0,data.length,...data.filter(b=>b.player_name===me.display_name));
   const list=$('bonusHistory');
   list.replaceChildren();
   if(!data?.length){row(list,'Nog geen bonuspunten','Zodra de spelleider bonuspunten uitdeelt, verschijnen ze hier.');return}
@@ -19,17 +26,19 @@ async function bonuses(){
     if(b.awarded_at)item.append(el('small',new Date(b.awarded_at).toLocaleString('nl-NL')));
     list.append(item);
   }
+  }finally{bonusBusy=false}
 }
-async function requests(){const {data,error}=await sb.rpc('get_weekend_witness_requests');check(error);$('requests').replaceChildren();if(!data?.length)row($('requests'),'Geen verzoeken','Je hebt momenteel niets te bevestigen.');for(const r of data||[]){const d=el('div','','item'),b=el('button','Ik bevestig dit');d.append(el('strong',r.mission_title),el('div','Van: '+r.player_name,'muted'),b);b.onclick=async()=>{if(!confirm('Heb je dit zelf gezien en wil je bevestigen?'))return;b.disabled=true;try{const {error}=await sb.rpc('confirm_weekend_witness',{p_submission_id:r.submission_id});check(error);await requests()}catch(e){notice(e.message);b.disabled=false}};$('requests').append(d)}}
-async function submit(a,m,ui){const btn=ui.button;btn.disabled=true;ui.status.textContent='Bewijs verwerken…';let path=null;try{const method=m.verification_method||'admin';if(method==='photo'||method==='video'){const file=ui.file.files[0];if(!file)throw Error('Selecteer eerst een bestand.');const types=method==='photo'?['image/jpeg','image/png','image/webp']:['video/mp4','video/webm','video/quicktime'];if(!types.includes(file.type))throw Error('Bestandstype niet ondersteund. Gebruik JPG/PNG/WebP of MP4/WebM/MOV.');if(file.size>20*1024*1024)throw Error('Bestand is groter dan 20 MB.');const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'})[file.type];path=a.id+'/'+crypto.randomUUID()+'.'+ext;const {error}=await sb.storage.from('mission-evidence').upload(path,file,{contentType:file.type,upsert:false});check(error)}const params={p_assignment_id:a.id,p_evidence_path:path,p_code:method==='code'?ui.code.value:null,p_witness_player_id:method==='witness'?ui.witness.value:null};const {error}=await sb.rpc('submit_weekend_mission_v9',params);check(error);ui.status.textContent='Wacht op beoordeling';btn.textContent='Ingediend';ui.controls.hidden=true}catch(e){ui.status.textContent='Niet gelukt: '+e.message;btn.disabled=false}}
+async function requests(){const t=epoch,api=client;const {data,error}=await api.rpc('get_weekend_witness_requests');check(error);if(!valid(t))return;$('requests').replaceChildren();if(!data?.length)row($('requests'),'Geen verzoeken','Je hebt momenteel niets te bevestigen.');for(const r of data||[]){const d=el('div','','item'),b=el('button','Ik bevestig dit');d.append(el('strong',r.mission_title),el('div','Van: '+r.player_name,'muted'),b);b.onclick=async()=>{if(writing||!valid(t)||b.disabled)return;if(!confirm('Heb je dit zelf gezien en wil je bevestigen?'))return;b.disabled=true;writing=true;try{const api=await writeClient(t);const {error}=await api.rpc('confirm_weekend_witness',{p_submission_id:r.submission_id});check(error);if(valid(t))await requests()}catch(e){if(valid(t)){notice(e.message);b.disabled=false}}finally{finishWrite()}};$('requests').append(d)}}
+async function submit(a,m,ui){const btn=ui.button,t=ui.epoch;if(writing||btn.disabled||!valid(t))return;writing=true;btn.disabled=true;ui.status.textContent='Bewijs verwerken…';let path=null;try{const api=await writeClient(t);const method=m.verification_method||'admin';if(method==='photo'||method==='video'){const file=ui.file.files[0];if(!file)throw Error('Selecteer eerst een bestand.');const types=method==='photo'?['image/jpeg','image/png','image/webp']:['video/mp4','video/webm','video/quicktime'];if(!types.includes(file.type))throw Error('Bestandstype niet ondersteund. Gebruik JPG/PNG/WebP of MP4/WebM/MOV.');if(file.size>20*1024*1024)throw Error('Bestand is groter dan 20 MB.');const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'})[file.type];path=a.id+'/'+crypto.randomUUID()+'.'+ext;const {error}=await api.storage.from('mission-evidence').upload(path,file,{contentType:file.type,upsert:false});check(error);if(!valid(t))throw Error('Sessie gewijzigd.')}const params={p_assignment_id:a.id,p_evidence_path:path,p_code:method==='code'?ui.code.value:null,p_witness_player_id:method==='witness'?ui.witness.value:null};const {error}=await api.rpc('submit_weekend_mission_v9',params);check(error);if(!valid(t))return;ui.status.textContent='Wacht op beoordeling';btn.textContent='Ingediend';ui.controls.hidden=true}catch(e){ui.status.textContent='Niet gelukt: '+e.message;btn.disabled=false}finally{finishWrite()}}
 async function submitText(a,ui){
+  const t=ui.epoch;if(writing||ui.button.disabled||!valid(t))return;
   const answer=ui.answer.value.trim();
   if(!answer){ui.status.textContent='Vul eerst een antwoord in.';return}
-  ui.button.disabled=true;
+  writing=true;ui.button.disabled=true;
   ui.status.textContent='Antwoord controleren…';
-  try{
-    const {data,error}=await sb.rpc('submit_text_mission',{p_assignment_id:a.id,p_answer:answer});
-    check(error);
+  try{const api=await writeClient(t);
+    const {data,error}=await api.rpc('submit_text_mission',{p_assignment_id:a.id,p_answer:answer});
+    check(error);if(!valid(t))return;
     ui.status.textContent=data||'Geen resultaat ontvangen.';
     if(data==='Goed antwoord! Punten toegekend.'){
       ui.controls.hidden=true;
@@ -37,23 +46,23 @@ async function submitText(a,ui){
     }else{
       ui.button.disabled=false;
     }
-  }catch(e){ui.status.textContent='Niet gelukt: '+e.message;ui.button.disabled=false}
+  }catch(e){ui.status.textContent='Niet gelukt: '+e.message;ui.button.disabled=false}finally{finishWrite()}
 }
 async function submitGroup(a,m,groupId,ui){
-  const btn=ui.button;btn.disabled=true;ui.status.textContent='Groepsbewijs verwerken…';
-  try{
+  const btn=ui.button,t=ui.epoch;if(writing||btn.disabled||!valid(t))return;writing=true;btn.disabled=true;ui.status.textContent='Groepsbewijs verwerken…';
+  try{const api=await writeClient(t);
     const file=ui.file?.files?.[0];
     if(!file)throw Error('Selecteer eerst een foto.');
     if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Gebruik JPG, PNG of WebP.');
     if(file.size>20*1024*1024)throw Error('De foto is groter dan 20 MB.');
     const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
     const path=a.id+'/'+crypto.randomUUID()+'.'+ext;
-    const {error:upError}=await sb.storage.from('mission-evidence').upload(path,file,{contentType:file.type,upsert:false});check(upError);
-    const {error}=await sb.rpc('submit_group_mission',{p_group_id:groupId,p_assignment_id:a.id,p_evidence_path:path});check(error);
-    ui.status.textContent='Namens de groep ingediend. Wacht op beoordeling.';
+    const {error:upError}=await api.storage.from('mission-evidence').upload(path,file,{contentType:file.type,upsert:false});check(upError);if(!valid(t))throw Error('Sessie gewijzigd.');
+    const {error}=await api.rpc('submit_group_mission',{p_group_id:groupId,p_assignment_id:a.id,p_evidence_path:path});check(error);
+    if(!valid(t))return;ui.status.textContent='Namens de groep ingediend. Wacht op beoordeling.';
     ui.controls.hidden=true;
-    await load();
-  }catch(e){ui.status.textContent='Niet gelukt: '+e.message;btn.disabled=false}
+    schedule();
+  }catch(e){ui.status.textContent='Niet gelukt: '+e.message;btn.disabled=false}finally{finishWrite()}
 }
 function missionStatusLabel(value){return ({pending:'Ingediend – wacht op goedkeuring',approved:'Afgerond – punten verdiend',rejected:'Afgewezen'})[value]||value}
 function renderUpcoming(rows){
@@ -87,7 +96,7 @@ function renderMissions(assignments,submissions,groupRows,candidates){
     const sec=el('div','','mission-section');sec.append(el('h3',heading));
     for(const {a,m,group,status:existing} of items){
       const method=m.verification_method||'admin',d=el('div','','item'+(phase===2?' done':''));
-      const status=el('div','','status'),controls=el('div'),btn=el('button',method==='text'?'Controleer antwoord':'Missie indienen'),ui={button:btn,status,controls};
+      const status=el('div','','status'),controls=el('div'),btn=el('button',method==='text'?'Controleer antwoord':'Missie indienen'),ui={button:btn,status,controls,epoch};
       d.append(el('strong',m.title+' · '+m.points+' punten'));
       if(group)d.append(el('span','👥 Groepsmissie','mission-tag group'));
       d.append(el('div',m.description||'Geheime opdracht','muted'));
@@ -125,28 +134,31 @@ function renderMissions(assignments,submissions,groupRows,candidates){
   }
 }
 async function load(){
-  if(timer)clearInterval(timer);me=null;$('dashboard').hidden=true;notice('Spelerssessie controleren…');
+  if(loading||writing){schedule();return}loading=true;wipe();const t=epoch;notice('Spelerssessie controleren…');
   try{
     const {data:{session},error:se}=await sb.auth.getSession();check(se);
     if(!session)throw Error('Je bent niet ingelogd. Open eerst het inlogscherm.');
     const {data:{user},error:ue}=await sb.auth.getUser();check(ue);
-    if(!user)throw Error('Geen geldige sessie.');
-    const {data:p,error:pe}=await sb.from('players').select('id,display_name,weekend_id').eq('auth_user_id',user.id).maybeSingle();check(pe);
-    if(!p)throw Error('Geen spelersprofiel gekoppeld.');me=p;
+    if(!user||user.id!==session.user.id||t!==epoch)throw Error('Geen geldige sessie.');uid=user.id;
+    const api=createClient('https://zdezfkqmhbociagldlgo.supabase.co','sb_publishable_c-MVxESLRtAU1xtzZyD1Gg_ytJB18pR',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=>session.access_token});
+    const {data:profiles,error:pe}=await api.rpc('get_my_weekend_roles');check(pe);if(t!==epoch)return;
+    if(!Array.isArray(profiles)||profiles.length!==1||!profiles[0].roles?.includes('player'))throw Error('Geen toegang tot het spelersdashboard of meerdere edities gekoppeld.');
+    const profile=profiles[0],p={id:profile.player_id,display_name:profile.player_name,weekend_id:profile.weekend_id};me=p;client=api;
     const results=await Promise.all([
-      sb.from('weekends').select('title,starts_on,ends_on').eq('id',p.weekend_id).single(),
-      sb.from('activities').select('title,location,starts_at').eq('weekend_id',p.weekend_id).order('starts_at'),
-      sb.from('point_awards').select('points').eq('player_id',p.id),
-      sb.from('mission_assignments').select('id,missions(id,title,description,points,verification_method,created_at,release_at)').eq('player_id',p.id),
-      sb.rpc('get_weekend_witness_candidates'),
-      sb.rpc('get_my_group_mission_status'),
-      sb.rpc('get_weekend_upcoming_missions')
+      api.from('weekends').select('title,starts_on,ends_on').eq('id',p.weekend_id).single(),
+      api.from('activities').select('title,location,starts_at').eq('weekend_id',p.weekend_id).order('starts_at'),
+      api.from('point_awards').select('points').eq('player_id',p.id),
+      api.from('mission_assignments').select('id,missions(id,title,description,points,verification_method,created_at,release_at)').eq('player_id',p.id),
+      api.rpc('get_weekend_witness_candidates'),
+      api.rpc('get_my_group_mission_status'),
+      api.rpc('get_weekend_upcoming_missions')
     ]);
     for(const r of results)check(r.error);
     const [w,activities,awards,assignments,candidates,groups,upcoming]=results.map(r=>r.data);
     const ids=(assignments||[]).map(a=>a.id);let submissions=[];
-    if(ids.length){const {data,error}=await sb.from('submissions').select('assignment_id,status').in('assignment_id',ids);check(error);submissions=data||[]}
-    $('welcome').textContent='Welkom, '+p.display_name+'.';
+    if(ids.length){const {data,error}=await api.from('submissions').select('assignment_id,status').in('assignment_id',ids);check(error);submissions=data||[]}
+    if(!valid(t))return;const {data:{user:current},error:ce}=await sb.auth.getUser();check(ce);if(!valid(t)||current?.id!==uid)return;
+    $('editionLabel').textContent=w.title+' · Speler';$('welcome').textContent='Welkom, '+p.display_name+'.';
     $('subtitle').textContent=w.title+' · '+w.starts_on+(w.ends_on?' t/m '+w.ends_on:'');
     $('points').textContent=(awards||[]).reduce((sum,a)=>sum+a.points,0);
     $('activities').replaceChildren();
@@ -154,9 +166,9 @@ async function load(){
     for(const a of activities||[])row($('activities'),a.title,[a.starts_at?new Date(a.starts_at).toLocaleString('nl-NL'):'',a.location].filter(Boolean).join(' · '));
     renderUpcoming(upcoming);
     renderMissions(assignments,submissions,groups,candidates);
-    await requests();await bonuses();$('dashboard').hidden=false;clearNotice();await leaderboard();
+    await requests();await bonuses();if(!valid(t))return;$('dashboard').hidden=false;clearNotice();await leaderboard();if(!valid(t))return;
     timer=setInterval(()=>{leaderboard();bonuses().catch(e=>console.warn('Bonusoverzicht:',e.message))},15000);
-  }catch(e){notice('Laden niet gelukt: '+e.message)}
+  }catch(e){if(t===epoch){wipe();notice('Laden niet gelukt: '+e.message)}}finally{loading=false;if(refreshPending)schedule()}
 }
-$('refresh').onclick=load;load();
+$('refresh').onclick=load;sb.auth.onAuthStateChange((event,session)=>{const next=session?.user?.id??null;if(event==='INITIAL_SESSION')return;if(next!==uid){uid=next;wipe();notice('Sessie gewijzigd.');schedule()}else if(event==='TOKEN_REFRESHED'){schedule()}});window.addEventListener('pageshow',e=>{if(e.persisted){wipe();schedule()}});load();
 </script></body></html>
