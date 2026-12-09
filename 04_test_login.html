@@ -7,7 +7,7 @@
 <p id="status" role="status" aria-live="polite">Sessie controleren…</p>
 <section id="invite" hidden><form id="inviteForm"><label for="code">Persoonlijke uitnodigingscode</label><input id="code" placeholder="WW-..." autocomplete="off" required><button>Ontgrendel</button></form></section>
 <section id="account" hidden><hr><form id="accountForm"><label for="email">E-mailadres bestaand account</label><input id="email" type="email" autocomplete="username" required><label for="password">Wachtwoord</label><input id="password" type="password" autocomplete="current-password" required><button>Aanmelden</button></form></section>
-<section id="profile" hidden><label for="edition">Weekendeditie</label><select id="edition"></select><p id="welcome"></p><p id="roles"></p><button id="player" disabled hidden>Spelersdashboard – binnenkort</button><button id="admin" disabled hidden>Beheerdersdashboard – binnenkort</button><small id="navNote"></small></section>
+<section id="profile" hidden><label for="edition">Weekendeditie</label><select id="edition"></select><p id="welcome"></p><p id="roles"></p><button id="player" disabled hidden>Spelersdashboard</button><button id="admin" disabled hidden>Beheerdersdashboard</button><small id="navNote"></small></section>
 <button id="retry" class="secondary" hidden>Opnieuw controleren</button>
 <button id="out" class="secondary" hidden>Uitloggen</button>
 </main><script type="module">
@@ -20,7 +20,7 @@ let busy=false, revision=0, profiles=[], activeUid=null, queued=false, refreshPe
 const status=message=>{$('status').textContent=message};
 function clearProfile(){profiles=[];$('profile').hidden=true;$('edition').replaceChildren();$('welcome').textContent='';$('roles').textContent='';$('player').hidden=true;$('admin').hidden=true;$('navNote').textContent=''}
 function clearView(){clearProfile();$('invite').hidden=true;$('account').hidden=true;$('out').hidden=true;$('retry').hidden=true}
-function lock(value){busy=value;for(const e of document.querySelectorAll('form input,form button,#out,#retry,#edition'))e.disabled=value}
+function lock(value){busy=value;for(const e of document.querySelectorAll('form input,form button,#out,#retry,#edition,#player,#admin'))e.disabled=value}
 function renderProfile(){
  const p=profiles[Number($('edition').value)];if(!p){clearProfile();return}
  const roles=p.roles;
@@ -28,7 +28,7 @@ function renderProfile(){
  $('roles').textContent='Rollen: '+(roles.join(', ')||'geen');
  $('player').hidden=!roles.includes('player');
  $('admin').hidden=!roles.some(r=>['reviewer','game_master','owner'].includes(r));
- $('navNote').textContent=$('player').hidden&&$('admin').hidden?'Geen toegang: er zijn geen geldige rollen toegekend.':'Dashboardnavigatie wordt geactiveerd zodra beide dashboards gereed zijn.';
+ $('navNote').textContent=$('player').hidden&&$('admin').hidden?'Geen toegang: er zijn geen geldige rollen toegekend.':profiles.length!==1?'Meerdere edities worden nog niet ondersteund.':'Kies je dashboard.';for(const id of ['player','admin'])$(id).disabled=busy||profiles.length!==1;
 }
 async function verifiedUser(){
  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
@@ -57,7 +57,7 @@ async function refresh(){
 function scheduleRefresh(){refreshPending=true;if(queued||busy)return;queued=true;setTimeout(async()=>{queued=false;if(busy)return;if(refreshPending){refreshPending=false;await refresh()}},0)}
 async function action(work){
  if(busy)return;lock(true);++revision;clearView();status('Even geduld…');
- try{await work();await refresh()}catch(e){await refresh();status('Niet gelukt: '+(e?.message||'Onbekende fout.'))}finally{lock(false);if(refreshPending)scheduleRefresh()}
+ try{await work();await refresh()}catch(e){await refresh();status('Niet gelukt: '+(e?.message||'Onbekende fout.'))}finally{lock(false);if(profiles.length)renderProfile();if(refreshPending)scheduleRefresh()}
 }
 $('inviteForm').onsubmit=e=>{e.preventDefault();const code=$('code').value.trim();$('code').value='';action(async()=>{
  let user=await verifiedUser();
@@ -79,6 +79,7 @@ $('accountForm').onsubmit=e=>{e.preventDefault();const email=$('email').value.tr
 $('out').onclick=()=>{if(busy)return;if(!confirm('Uitloggen? Bij een gastaccount kan een gebruikte uitnodigingscode niet opnieuw worden gebruikt.'))return;action(async()=>{const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error;$('code').value='';$('password').value='';$('email').value=''})};
 $('retry').onclick=()=>{if(!busy)action(async()=>{})};
 $('edition').onchange=renderProfile;
+for(const [id,path] of [['player','07_dashboard_veilig.html'],['admin','08_admin_dashboard.html']])$(id).onclick=()=>{if(!busy&&profiles.length===1&&!$(id).hidden&&!$(id).disabled)location.href=path};
 sb.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id??null;if(uid!==activeUid){++revision;clearView();scheduleRefresh()}});
 window.addEventListener('pageshow',e=>{if(e.persisted){++revision;clearView();scheduleRefresh()}});
 refresh();
