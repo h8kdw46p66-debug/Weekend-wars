@@ -26,7 +26,7 @@ function resetDashboardState(){
  updateBonusMissions();updateMissionForm();renderPendingBonus();
 }
 function leavePage(){if(leaving)return;leaving=true;if(timer)clearInterval(timer);resetDashboardState();$('login').hidden=true;$('logout').hidden=true;location.reload();}
-async function checkRoles(){if(leaving||loading||checking||activeWrites||bonusBusy||!profile)return;checking=true;const uid=sessionOwner;try{await verifyCurrent(uid);const {data:{session},error}=await sb.auth.getSession();check(error);assertCurrent(uid);if(session?.user?.id!==uid)throw Error('Sessie gewijzigd.');const fresh=createClient('https://zdezfkqmhbociagldlgo.supabase.co','sb_publishable_c-MVxESLRtAU1xtzZyD1Gg_ytJB18pR',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=>session.access_token});const {data,error:re}=await fresh.rpc('get_my_weekend_roles');check(re);assertCurrent(uid);if(data?.length!==1||data[0].player_id!==profile.player_id||data[0].weekend_id!==profile.weekend_id||JSON.stringify([...data[0].roles].sort())!==JSON.stringify([...profile.roles].sort())){leavePage();return}readClient=fresh;refreshPending=false;}catch(e){if(!leaving){resetDashboardState();notice('Sessiecontrole mislukt. Vernieuw de pagina.')}}finally{checking=false}}
+async function checkRoles(refreshRoleList=false){if(leaving||loading||checking||activeWrites||bonusBusy||!profile)return;checking=true;const uid=sessionOwner;try{await verifyCurrent(uid);const {data:{session},error}=await sb.auth.getSession();check(error);assertCurrent(uid);if(session?.user?.id!==uid)throw Error('Sessie gewijzigd.');const fresh=createClient('https://zdezfkqmhbociagldlgo.supabase.co','sb_publishable_c-MVxESLRtAU1xtzZyD1Gg_ytJB18pR',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=>session.access_token});const {data,error:re}=await fresh.rpc('get_my_weekend_roles');check(re);assertCurrent(uid);if(data?.length!==1||data[0].player_id!==profile.player_id||data[0].weekend_id!==profile.weekend_id||JSON.stringify([...data[0].roles].sort())!==JSON.stringify([...profile.roles].sort())){leavePage();return}readClient=fresh;refreshPending=false;if(refreshRoleList&&has(['owner']))await loadRoleView();}catch(e){if(!leaving){resetDashboardState();notice('Sessiecontrole mislukt. Vernieuw de pagina.')}}finally{checking=false}}
 function finishRefresh(){if(refreshPending&&!activeWrites&&!bonusBusy&&!loading&&!checking)void checkRoles()}
 async function refreshView(){if(loading||checking||activeWrites||bonusBusy||leaving)return;await checkRoles();if(leaving||!profile)return;loading=true;try{await submissions();await leaderboard();if(manage())await loadAdminMissions();if(has(['owner']))await loadRoleView();clearNotice()}catch(e){if(!leaving)notice(e.message)}finally{loading=false;finishRefresh()}}
 async function loadDashboard(){
@@ -40,18 +40,18 @@ async function loadDashboard(){
  profile=profiles[0];$('editionLabel').textContent=profile.weekend_title;$('adminName').textContent='Ingelogd als '+profile.player_name+' · '+profile.roles.join(', ');$('playerLink').hidden=!has(['player']);
  for(const id of ['createSection','missionsSection','bonusSection'])$(id).hidden=!manage();
  if(manage()){bonusAccount=uid;renderPendingBonus();await loadBonusOptions();await loadAdminMissions();}
- if(has(['owner']))await loadRoleView();await submissions();await leaderboard();await verifyCurrent(uid);$('dashboard').hidden=false;$('logout').hidden=false;clearNotice();if(!timer)timer=setInterval(checkRoles,15000);
+ if(has(['owner']))await loadRoleView();await submissions();await leaderboard();await verifyCurrent(uid);$('dashboard').hidden=false;$('logout').hidden=false;clearNotice();if(!timer)timer=setInterval(()=>checkRoles(true),15000);
  }catch(e){if(!leaving){resetDashboardState();notice('Laden niet gelukt: '+e.message);$('logout').hidden=false}}finally{loading=false;finishRefresh()}
 }
 const roleLabels={player:'Speler',reviewer:'Beoordelaar',game_master:'Spelleider',owner:'Eigenaar'};
 function clearRoleView(){$('rolesSection').hidden=true;$('roleList').replaceChildren();$('roleStatus').textContent='';}
 async function loadRoleView(){
  const uid=sessionOwner, current=profile;
- if(!has(['owner'])){clearRoleView();return}
+ if(!has(['owner'])){clearRoleView();return false}
  $('roleList').replaceChildren();$('rolesSection').hidden=true;
  try{
   const {data,error}=await readClient.rpc('get_weekend_player_roles',{p_weekend_id:current.weekend_id});check(error);assertCurrent(uid);
-  if(profile!==current||!has(['owner']))return;
+  if(profile!==current||!has(['owner']))return false;
   if(!Array.isArray(data))throw Error('Ongeldig rollenoverzicht.');
   const owners=data.filter(p=>p.account_linked&&p.roles?.includes('owner')).length;
   for(const p of data){
@@ -67,8 +67,8 @@ async function loadRoleView(){
    }
    $('roleList').append(d);
   }
-  $('rolesSection').hidden=false;
- }catch(e){if(!leaving&&profile===current){$('roleList').replaceChildren();$('rolesSection').hidden=false;$('roleStatus').textContent='Rollen ophalen mislukt: '+e.message;}}
+  $('rolesSection').hidden=false;return true;
+ }catch(e){if(!leaving&&profile===current){$('roleList').replaceChildren();$('rolesSection').hidden=false;$('roleStatus').textContent='Rollen ophalen mislukt: '+e.message;}return false;}
 }
 async function changeRole(p,role,assigned,current,uid){
  if(leaving||loading||checking||activeWrites||bonusBusy||profile!==current||!has(['owner']))return;
@@ -85,7 +85,7 @@ async function changeRole(p,role,assigned,current,uid){
  if(leaving||profile!==current||!has(['owner']))return;
  if(loading||checking||activeWrites||bonusBusy)return;
  loading=true;
- try{await loadRoleView();if(!leaving&&profile===current){$('roleStatus').textContent=message;if(manage()){await loadBonusOptions();await loadAdminMissions();}await leaderboard();}}
+ try{const loaded=await loadRoleView();if(!leaving&&profile===current){if(loaded)$('roleStatus').textContent=message;else $('roleStatus').textContent=message+' '+$('roleStatus').textContent;if(manage()){await loadBonusOptions();await loadAdminMissions();}await submissions();await leaderboard();}}
  catch(e){if(!leaving)notice(e.message)}
  finally{loading=false;finishRefresh();}
 }
