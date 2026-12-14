@@ -80,7 +80,7 @@ async function appendRecovery(d,p,current,uid){
   if(profile!==current||!has(['owner']))return;
   const labels={none:'Geen herstelcode',active:'Actief',expired:'Verlopen',revoked:'Ingetrokken',redeemed:'Gebruikt',unavailable:'Niet beschikbaar'};
   panel.append(el('p',labels[data.status]||'Onbekende status','muted'));
-  if(data.expires_at)panel.append(el('small','Geldig tot: '+new Date(data.expires_at).toLocaleString('nl-NL')));
+  if(data.status==='active'&&data.expires_at)panel.append(el('small','Geldig tot: '+new Date(data.expires_at).toLocaleString('nl-NL')));
   const run=async(action)=>{
    if(leaving||loading||checking||activeWrites||bonusBusy||profile!==current||!has(['owner']))return;
    if(!confirm((action==='create'?'Nieuwe herstelcode genereren voor ':'Herstelcode intrekken voor ')+p.player_name+'?'))return;
