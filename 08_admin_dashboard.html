@@ -12,7 +12,7 @@ async function writeFor(uid,name,args){
  if(session?.user?.id!==uid)throw Error('Account gewijzigd.');
  const client=createClient('https://zdezfkqmhbociagldlgo.supabase.co','sb_publishable_c-MVxESLRtAU1xtzZyD1Gg_ytJB18pR',{accessToken:async()=>session.access_token});
  const {data:roles,error:re}=await client.rpc('get_my_weekend_roles');check(re);assertCurrent(uid);
- const allowed=['grant_weekend_role','revoke_weekend_role'].includes(name)?['owner']:name==='review_weekend_mission'?reviewRoles:manageRoles;
+ const allowed=['grant_weekend_role','revoke_weekend_role','create_weekend_recovery','revoke_weekend_recovery'].includes(name)?['owner']:name==='review_weekend_mission'?reviewRoles:manageRoles;
  if(!profile||roles?.length!==1||roles[0].player_id!==profile.player_id||roles[0].weekend_id!==profile.weekend_id||!roles[0].roles?.some(r=>allowed.includes(r))){leavePage();throw Error('Rechten gewijzigd.');}
  return client.rpc(name,args);
 }
@@ -65,10 +65,44 @@ async function loadRoleView(){
     b.onclick=()=>changeRole(p,role,assigned,current,uid);
     row.append(el('span',roleLabels[role]+' · '+(assigned?'Actief':'Niet actief')),b);d.append(row);
    }
+   await appendRecovery(d,p,current,uid);
+   assertCurrent(uid);
    $('roleList').append(d);
   }
   $('rolesSection').hidden=false;return true;
  }catch(e){if(!leaving&&profile===current){$('roleList').replaceChildren();$('rolesSection').hidden=false;$('roleStatus').textContent='Rollen ophalen mislukt: '+e.message;}return false;}
+}
+async function appendRecovery(d,p,current,uid){
+ const panel=el('div','','item');d.append(panel);
+ panel.append(el('strong','Accountherstel'));
+ try{
+  const {data,error}=await readClient.rpc('get_weekend_recovery_status',{p_player_id:p.player_id});check(error);assertCurrent(uid);
+  if(profile!==current||!has(['owner']))return;
+  const labels={none:'Geen herstelcode',active:'Actief',expired:'Verlopen',revoked:'Ingetrokken',redeemed:'Gebruikt',unavailable:'Niet beschikbaar'};
+  panel.append(el('p',labels[data.status]||'Onbekende status','muted'));
+  if(data.expires_at)panel.append(el('small','Geldig tot: '+new Date(data.expires_at).toLocaleString('nl-NL')));
+  const run=async(action)=>{
+   if(leaving||loading||checking||activeWrites||bonusBusy||profile!==current||!has(['owner']))return;
+   if(!confirm((action==='create'?'Nieuwe herstelcode genereren voor ':'Herstelcode intrekken voor ')+p.player_name+'?'))return;
+   activeWrites++;panel.querySelectorAll('button').forEach(b=>b.disabled=true);
+   try{
+    const {data:result,error}=await writeFor(uid,action==='create'?'create_weekend_recovery':'revoke_weekend_recovery',action==='create'?{p_player_id:p.player_id}:{p_recovery_id:data.recovery_id});check(error);assertCurrent(uid);
+    if(profile!==current||!has(['owner']))return;
+    if(action==='create'){
+     const row=Array.isArray(result)?result[0]:result;
+     if(!/^WWR-[0-9A-F]{32}$/.test(row?.recovery_code||''))throw Error('Geen geldige herstelcode ontvangen.');
+     // Show once; never persist or log the secret.
+     window.prompt('Kopieer deze eenmalige herstelcode voor '+p.player_name+'. Geldig tot '+new Date(row.expires_at).toLocaleString('nl-NL')+'. Deel uitsluitend met deze speler.',row.recovery_code);
+     $('roleStatus').textContent='Herstelcode aangemaakt.';
+    }else $('roleStatus').textContent=result?.message||'Intrekking verwerkt.';
+   }catch(e){if(!leaving&&profile===current)$('roleStatus').textContent='Herstelactie niet bevestigd: '+e.message;}
+   finally{activeWrites--;}
+   if(!leaving&&profile===current){await checkRoles();if(!leaving&&profile===current&&!loading&&!checking&&!activeWrites){loading=true;try{await loadRoleView()}finally{loading=false;finishRefresh()}}}
+  };
+  if(data.eligible){const b=el('button','Herstelcode genereren','secondary');b.type='button';b.onclick=()=>run('create');panel.append(b);}
+  else panel.append(el('p','Dit account komt niet in aanmerking.','muted'));
+  if(data.recovery_id&&['active','expired','unavailable'].includes(data.status)){const b=el('button','Herstelcode intrekken','secondary');b.type='button';b.onclick=()=>run('revoke');panel.append(b);}
+ }catch(e){if(!leaving&&profile===current)panel.append(el('p','Herstelstatus niet beschikbaar.','muted'));}
 }
 async function changeRole(p,role,assigned,current,uid){
  if(leaving||loading||checking||activeWrites||bonusBusy||profile!==current||!has(['owner']))return;
