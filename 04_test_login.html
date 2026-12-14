@@ -6,6 +6,7 @@
 <h1>WEEKEND WARS</h1><small>MOOSHOAFZENGERS · 9.0 · Ontwikkelversie</small>
 <p id="status" role="status" aria-live="polite">Sessie controleren…</p>
 <section id="invite" hidden><form id="inviteForm"><label for="code">Persoonlijke uitnodigingscode</label><input id="code" placeholder="WW-..." autocomplete="off" required><button>Ontgrendel</button></form></section>
+<section id="recovery" hidden><hr><h2>Account herstellen</h2><p>Geen toegang meer tot je spelersaccount? Vraag de eigenaar om een eenmalige herstelcode.</p><form id="recoveryForm"><label for="recoveryCode">Herstelcode</label><input id="recoveryCode" type="password" placeholder="WWR-..." autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" required><button>Account herstellen</button></form></section>
 <section id="account" hidden><hr><form id="accountForm"><label for="email">E-mailadres bestaand account</label><input id="email" type="email" autocomplete="username" required><label for="password">Wachtwoord</label><input id="password" type="password" autocomplete="current-password" required><button>Aanmelden</button></form></section>
 <section id="profile" hidden><label for="edition">Weekendeditie</label><select id="edition"></select><p id="welcome"></p><p id="roles"></p><button id="player" disabled hidden>Spelersdashboard</button><button id="admin" disabled hidden>Beheerdersdashboard</button><small id="navNote"></small></section>
 <button id="retry" class="secondary" hidden>Opnieuw controleren</button>
@@ -19,7 +20,7 @@ const $=id=>document.getElementById(id);
 let busy=false, revision=0, profiles=[], activeUid=null, queued=false, refreshPending=false;
 const status=message=>{$('status').textContent=message};
 function clearProfile(){profiles=[];$('profile').hidden=true;$('edition').replaceChildren();$('welcome').textContent='';$('roles').textContent='';$('player').hidden=true;$('admin').hidden=true;$('navNote').textContent=''}
-function clearView(){clearProfile();$('invite').hidden=true;$('account').hidden=true;$('out').hidden=true;$('retry').hidden=true}
+function clearView(){clearProfile();$('invite').hidden=true;$('recovery').hidden=true;$('recoveryCode').value='';$('account').hidden=true;$('out').hidden=true;$('retry').hidden=true}
 function lock(value){busy=value;for(const e of document.querySelectorAll('form input,form button,#out,#retry,#edition,#player,#admin'))e.disabled=value}
 function renderProfile(){
  const p=profiles[Number($('edition').value)];if(!p){clearProfile();return}
@@ -42,14 +43,14 @@ async function refresh(){
  try{
   const user=await verifiedUser();if(ticket!==revision)return;
   activeUid=user?.id??null;
-  if(!user){$('invite').hidden=false;$('account').hidden=false;status('Meld je aan met je uitnodigingscode of bestaande account.');return}
+  if(!user){$('invite').hidden=false;$('recovery').hidden=false;$('account').hidden=false;status('Meld je aan of herstel je spelersaccount.');return}
   $('out').hidden=false;
   const {data,error}=await sb.rpc('get_my_weekend_roles');if(error)throw error;
   const current=await verifiedUser();if(ticket!==revision)return;
   if(current?.id!==user.id){scheduleRefresh();return}
   if(!Array.isArray(data)||data.some(p=>!p.player_id||!p.weekend_id||!Array.isArray(p.roles)||p.roles.some(r=>typeof r!=='string')))throw Error('Ongeldig profiel ontvangen.');
   profiles=data;
-  if(!profiles.length){$('invite').hidden=false;status('Account nog niet gekoppeld. Voer je persoonlijke uitnodigingscode in.');return}
+  if(!profiles.length){$('invite').hidden=false;$('recovery').hidden=user.is_anonymous!==true;status('Account nog niet gekoppeld. Gebruik je uitnodigingscode of herstelcode.');return}
   profiles.forEach((p,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=p.weekend_title;$('edition').append(o)});
   $('profile').hidden=false;renderProfile();status('Persoonlijke sessie actief.');
  }catch(e){if(ticket!==revision)return;clearView();$('retry').hidden=false;$('out').hidden=false;status('Sessiecontrole mislukt. Controleer je verbinding en probeer opnieuw.')}
@@ -72,11 +73,24 @@ $('inviteForm').onsubmit=e=>{e.preventDefault();const code=$('code').value.trim(
  const r=await pinned.rpc('redeem_weekend_invite',{p_code:code});if(r.error)throw r.error;
  if(!r.data?.[0]?.player_id)throw Error(r.data?.[0]?.player_name||'Ongeldige of gebruikte uitnodigingscode.');
 })};
+$('recoveryForm').onsubmit=e=>{e.preventDefault();if(busy)return;const code=$('recoveryCode').value.trim().toUpperCase();$('recoveryCode').value='';if(!/^WWR-[0-9A-F]{32}$/.test(code)){status('Controleer het formaat van je herstelcode.');return}action(async()=>{
+ let user=await verifiedUser();
+ if(!user){const r=await sb.auth.signInAnonymously();if(r.error)throw Error('Gastaccount aanmaken mislukt. Probeer opnieuw.');user=await verifiedUser()}
+ if(!user||user.is_anonymous!==true)throw Error('Gebruik een ongekoppeld gastaccount.');
+ const {data:{session},error}=await sb.auth.getSession();if(error||!session?.access_token||session.user.id!==user.id)throw Error('Sessie gewijzigd. Probeer opnieuw.');
+ const pinned=createClient(PROJECT_URL,PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=>session.access_token});
+ const existing=await pinned.rpc('get_my_weekend_roles');if(existing.error||!Array.isArray(existing.data))throw Error('Profielcontrole mislukt.');
+ if(existing.data.length)throw Error('Dit account is al gekoppeld.');
+ const result=await pinned.rpc('redeem_weekend_recovery',{p_code:code});
+ if(result.error)throw Error('Herstel niet bevestigd. Controleer je account voordat je opnieuw probeert.');
+ if(result.data?.ok!==true||!result.data?.player_id)throw Error(result.data?.message==='Te veel pogingen. Probeer het later opnieuw.'?result.data.message:'Herstelcode ongeldig of niet beschikbaar.');
+ const current=await verifiedUser();if(current?.id!==user.id)throw Error('Sessie gewijzigd. Controleer je account.');
+})};
 $('accountForm').onsubmit=e=>{e.preventDefault();const email=$('email').value.trim(),password=$('password').value;$('password').value='';action(async()=>{
  if(await verifiedUser())throw Error('Log eerst uit voordat je van account wisselt.');
  const r=await sb.auth.signInWithPassword({email,password});if(r.error)throw r.error;
 })};
-$('out').onclick=()=>{if(busy)return;if(!confirm('Uitloggen? Bij een gastaccount kan een gebruikte uitnodigingscode niet opnieuw worden gebruikt.'))return;action(async()=>{const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error;$('code').value='';$('password').value='';$('email').value=''})};
+$('out').onclick=()=>{if(busy)return;if(!confirm('Uitloggen? Bij een gastaccount kan een gebruikte uitnodigingscode niet opnieuw worden gebruikt. Vraag zo nodig de eigenaar om een herstelcode.'))return;action(async()=>{const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error;$('code').value='';$('password').value='';$('email').value=''})};
 $('retry').onclick=()=>{if(!busy)action(async()=>{})};
 $('edition').onchange=renderProfile;
 for(const [id,path] of [['player','07_dashboard_veilig.html'],['admin','08_admin_dashboard.html']])$(id).onclick=()=>{if(!busy&&profiles.length===1&&!$(id).hidden&&!$(id).disabled)location.href=path};
