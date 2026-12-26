@@ -1,0 +1,26 @@
+(()=>{
+let prompt43,reg;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw43.js').then(r=>reg=r).catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{if(document.getElementById('device43')){e.preventDefault();prompt43=e;init()}});
+function init(){
+ const box=document.getElementById('device43');if(!box)return;
+ box.innerHTML='<details><summary>Weekend Wars op je telefoon</summary><p>'+(standalone?'Geopend als app.':'Installeer vóór je de code gebruikt. Open daarna de app om in te loggen. Op iPhone gebruik je in Safari Delen → Zet op beginscherm. Op Android kies je in het browsermenu App installeren of Toevoegen aan startscherm.')+'</p><p>Al aangemeld? Bewaar eerst je herstelgegevens. Je hebt internet nodig.</p><a href="voorpret.ics" download>Herinneringen in je agenda</a></details>';
+ const d=box.firstChild;
+ function button(txt,fn){const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;d.append(b);return b}
+ if(prompt43&&!standalone)button('Installeer Weekend Wars',async e=>{e.target.disabled=true;await prompt43.prompt();prompt43=null});
+ if(!document.getElementById('dashboard')||!('Notification'in window)||!('serviceWorker'in navigator))return;
+ try{
+ const active=()=>Notification.permission==='granted'&&localStorage.getItem('ww43.on')==='1';
+ const label=()=>active()?'Meldingen uitzetten':'Meldingen bij geopende app aanzetten';
+ const b=button(label(),async()=>{try{if(active())localStorage.removeItem('ww43.on');else if(await Notification.requestPermission()==='granted'){await navigator.serviceWorker.ready;localStorage.setItem('ww43.on','1')}else b.textContent='Geen toestemming voor meldingen';if(Notification.permission==='granted')b.textContent=label()}catch{b.textContent='Meldingen niet beschikbaar'}});
+ }catch{}
+}
+document.addEventListener('DOMContentLoaded',init);
+window.WWDevice={alerts(list){try{
+ if(!reg?.active||!list.length||localStorage.getItem('ww43.on')!=='1'||Notification.permission!=='granted')return;
+ let h=0;for(const c of JSON.stringify(list))h=(h*31+c.charCodeAt(0))|0;
+ if(localStorage.getItem('ww43.last')===String(h))return;
+ localStorage.setItem('ww43.last',String(h));reg.showNotification('Weekend Wars',{body:'Er ligt iets voor je klaar. Open je dashboard.',tag:'ww43',icon:'ww192.png'}).catch(()=>{})
+ }catch{}}}
+})();
