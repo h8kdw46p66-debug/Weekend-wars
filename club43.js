@@ -2,7 +2,7 @@
 window.Club43=(()=>{
 const $=id=>document.getElementById(id);
 let ctx=null,data=null,photos={},run=0,writing=false,stale=false;
-const questions=['Welk talent maakt jou onmisbaar voor het genootschap?','Wat is jouw grootste zwakte na 23.00 uur?','Aan wie zou jij absoluut geen geheim toevertrouwen?','Waarvoor zou jij een groepslid verraden?','Wat verklaar je als je onterecht wordt beschuldigd?'];
+const questions=['Welk talent maakt jou onmisbaar als de twaalfde gast zich meldt?','Wat is jouw grootste zwakte na 23.00 uur, als de laatste bel klinkt?','Aan wie zou jij het geheim van de verzegelde envelop nooit toevertrouwen?','Waarvoor zou jij een groepslid verraden als de rekening € 0,00 bedraagt?','Je handtekening staat op de bon. Hoe verdedig je je als de groep jou beschuldigt?'];
 const dates=['2027-01-10','2027-01-24','2027-02-07','2027-02-21','2027-03-07','2027-03-21','2027-03-25'];
 const labels=['Het toelatingsverhoor','De persoonlijkheidstest','De geheime stemming','Het verdwenen fotoarchief','Post van het genootschap','De laatste waarschuwing','Het reisarchief'];
 const gates={mystery:'2027-03-25',planning:'2027-04-22',team:'2027-05-06',missions:'2027-05-06',witness:'2027-05-06',ranking:'2027-05-06'};
@@ -12,7 +12,7 @@ function btn(txt,fn,cls=''){let b=el('button',txt,cls);b.type='button';b.onclick
 function date(d){return new Date(d+'T12:00Z').toLocaleDateString('nl-NL',{day:'numeric',month:'long'})}
 function me(){return data?.members.find(p=>p.id===ctx?.id)}
 function stage(){return data?dates.filter(d=>data.day>=d).length:0}
-function locked(view){return !!(data&&!data.staff&&gates[view]&&data.day<gates[view])}
+function locked(view){return !!(gates[view]&&(!data||(!data.staff&&data.day<gates[view])))}
 function locks(){
  for(const b of document.querySelectorAll('button[data-view]')){
  const v=b.dataset.view;if(!gates[v])continue;
@@ -24,12 +24,12 @@ function locks(){
  $('reward40').classList.toggle('quiet43',locked('missions'));
  $('points').parentElement.classList.toggle('quiet43',locked('ranking'));
  $('points').parentElement.parentElement.classList.toggle('one43',locked('ranking'));
- $('pack9').parentElement.classList.toggle('quiet43',!!(data&&!data.staff&&data.day<'2027-04-08'));
- $('release43').hidden=!!!(data&&!data.staff&&data.day<'2027-04-08');
+ $('pack9').parentElement.classList.toggle('quiet43',!!(!data||(!data.staff&&data.day<'2027-04-08')));
+ $('release43').hidden=!!!(!data||(!data.staff&&data.day<'2027-04-08'));
  $('stats40').classList.toggle('quiet43',locked('missions'));$('place40').classList.toggle('quiet43',locked('ranking'));
 }
 function reset(){
- run++;ctx=null;data=null;photos={};writing=false;stale=false;
+ window.Edition44.stop();run++;ctx=null;data=null;photos={};writing=false;stale=false;
  for(const id of ['book43','story43','summary43','edit43','message43','private43'])$(id).replaceChildren();
  $('refresh43').hidden=true;$('new43').hidden=true;locks()
 }
@@ -129,7 +129,7 @@ function notify(){
  ctx.alert('club',k>Number(ctx.get('seen43'))?'Nieuw · '+labels[k-1]:null)
 }
 async function start(c){
- ctx=c;const t=run;try{const x=await request('read');if(!x?.members||t!==run)return;data=x;render();if(me()&&!me().answers&&!c.get('first43')){c.store('first43','1');showGameView('club')}
+ ctx=c;const t=run;try{const x=await request('read');if(!x?.members||t!==run)return;data=x;window.Edition44.clock(x.day);render();if(me()&&!me().answers&&!c.get('first43')){c.store('first43','1');showGameView('club')}
  if(x.members.some(v=>v.hasPhoto)){const result=await request('photos');if(t!==run||!result)return;photos=result;directory();if(photos[c.id]&&!c.get('face'))c.syncPhoto(photos[c.id])}
  }catch(e){if(t===run)error(e)}
 }
