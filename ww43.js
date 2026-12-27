@@ -5,8 +5,9 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw43.js').the
 addEventListener('beforeinstallprompt',e=>{if(document.getElementById('device43')){e.preventDefault();prompt43=e;init()}});
 function init(){
  const box=document.getElementById('device43');if(!box)return;
- box.innerHTML='<details><summary>Weekend Wars op je telefoon</summary><p>'+(standalone?'Geopend als app.':'Installeer vóór je de code gebruikt. Open daarna de app om in te loggen. Op iPhone gebruik je in Safari Delen → Zet op beginscherm. Op Android kies je in het browsermenu App installeren of Toevoegen aan startscherm.')+'</p><p>Al aangemeld? Bewaar eerst je herstelgegevens. Je hebt internet nodig.</p><a href="voorpret.ics" download>Herinneringen in je agenda</a></details>';
- const d=box.firstChild;
+ const opened=box.firstChild?.open;
+ box.innerHTML='<details><summary>Weekend Wars op je telefoon</summary><p>'+(standalone?'Geopend als app.':'Installeer vóór je de code gebruikt. Open daarna de app om in te loggen. Op iPhone gebruik je in Safari Delen → Zet op beginscherm. Op Android kies je in het browsermenu App installeren of Toevoegen aan startscherm.')+'</p><p>Al aangemeld? Blijf op dit toestel ingelogd. Vraag bij verlies van toegang de organisator om een herstelcode.</p><a href="voorpret.ics" download>Herinneringen in je agenda</a></details>';
+ const d=box.firstChild;d.open=!!opened;if(document.getElementById('install45'))document.getElementById('install45').hidden=standalone;
  function button(txt,fn){const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;d.append(b);return b}
  if(prompt43&&!standalone)button('Installeer Weekend Wars',async e=>{e.target.disabled=true;await prompt43.prompt();prompt43=null});
  if(!document.getElementById('dashboard')||!('Notification'in window)||!('serviceWorker'in navigator))return;

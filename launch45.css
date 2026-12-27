@@ -1,0 +1,18 @@
+body.entry45{display:block;min-height:100vh;padding:clamp(10px,4vh,48px) 12px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 0,#481b2d,transparent 65%),#100e11}
+.entry45 main{width:100%;max-width:490px;margin:auto;padding:clamp(18px,5vw,36px);box-sizing:border-box;border-radius:24px;border:1px solid #ffffff24;background:linear-gradient(155deg,#331922,#1c181d 52%);box-shadow:0 24px 80px #0005}
+.entry45 main .siglabel{margin:28px 0 7px;font-size:11px;letter-spacing:.13em;color:#eabf98}
+.entry45 main h1,.entry45 #welcome{font:italic 400 clamp(30px,7vw,41px)/1.1 Georgia,serif;letter-spacing:-.03em;color:#fff4ea;margin:0 0 22px}
+.entry45 .sigbrand small,.entry45 #roles,.entry45 #profile:has(#edition option:only-child) :is(label,select),.inactive45,#status:empty,#navNote:empty,.entry45 main:has(#profile:not([hidden]),#intro:not([hidden])) h1,.entry45 main:has(#intro:not([hidden])) :is(#device43,#out,.siglabel){display:none!important}
+.entry45 #status{font-size:.92rem;margin:14px 0;padding:10px 12px;min-height:0}
+.entry45 #ways45{display:flex;gap:4px;padding:4px;border-radius:14px;background:#100e12;border:1px solid #ffffff14}
+.entry45 #ways45 button{flex:1 1 auto;padding:10px 5px;width:auto;min-height:42px;margin:0;box-shadow:none;background:none;border:0;border-radius:10px;font-size:.88rem;color:#d4c6ce}
+.entry45 #ways45 [aria-pressed=true]{background:#673045;color:#fff}
+.entry45 main :is(#invite,#recovery,#account,#profile){margin:18px 0;padding:0;border:0;background:none}
+.entry45 main :is(#invite,#recovery,#account) p{font-size:.94rem;color:#dbcdd0;margin:6px 0 18px}
+.entry45 main h2{font-size:1.24rem}.entry45 main input{font-size:16px;box-sizing:border-box;min-width:0}
+.entry45 main button{margin:9px 0 0;min-height:48px;white-space:normal;height:auto}
+.entry45 main :is(#install45,#out,#replay){background:none;border:none;box-shadow:none;color:#edc698;font-size:.91rem;min-height:40px;padding:4px 0;margin:0}
+.entry45 main #install45{text-align:left}.entry45 main #out{color:#c7b9bf}
+.entry45 main #device43 summary{font-size:.9rem}.entry45 footer{text-align:center;font-size:10px;color:#b29fa9;letter-spacing:.17em;margin-top:18px}
+#card45{width:100%;max-width:315px;height:auto;display:block;margin:18px auto;border-radius:16px}
+#check45 label{display:flex;align-items:center;gap:12px;margin:12px 0}#check45 input{width:20px;height:20px;flex-shrink:0;accent-color:#ae3452}#text45{width:100%;box-sizing:border-box;font:inherit}
