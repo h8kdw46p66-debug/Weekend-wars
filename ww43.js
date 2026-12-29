@@ -6,7 +6,7 @@ addEventListener('beforeinstallprompt',e=>{if(document.getElementById('device43'
 function init(){
  const box=document.getElementById('device43');if(!box)return;
  const opened=box.firstChild?.open;
- box.innerHTML='<details><summary>Weekend Wars op je telefoon</summary><p>'+(standalone?'Geopend als app.':'Installeer vóór je de code gebruikt. Open daarna de app om in te loggen. Op iPhone gebruik je in Safari Delen → Zet op beginscherm. Op Android kies je in het browsermenu App installeren of Toevoegen aan startscherm.')+'</p><p>Al aangemeld? Blijf op dit toestel ingelogd. Vraag bij verlies van toegang de organisator om een herstelcode.</p><a href="voorpret.ics" download>Herinneringen in je agenda</a></details>';
+ box.innerHTML='<details><summary>App installeren (optioneel)</summary><p>'+(standalone?'Geopend als app.':'Je kunt direct in je browser spelen. Wil je liever een app-icoon? Installeer dan vóór je de code gebruikt en open de app vanaf het beginscherm. Op iPhone kies je in Safari Delen → Zet op beginscherm. Kies op Android in het browsermenu App installeren.')+'</p><p>Al aangemeld? Blijf op dit toestel ingelogd. Vraag bij verlies van toegang de organisator om een herstelcode.</p><a href="voorpret.ics" download>Herinneringen in je agenda</a></details>';
  const d=box.firstChild;d.open=!!opened;if(document.getElementById('install45'))document.getElementById('install45').hidden=standalone;
  function button(txt,fn){const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;d.append(b);return b}
  if(prompt43&&!standalone)button('Installeer Weekend Wars',async e=>{e.target.disabled=true;await prompt43.prompt();prompt43=null});

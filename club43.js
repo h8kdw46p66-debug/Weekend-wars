@@ -5,7 +5,7 @@ let ctx=null,data=null,photos={},run=0,writing=false,stale=false;
 const questions=['Welk talent maakt jou onmisbaar als de twaalfde gast zich meldt?','Wat is jouw grootste zwakte na 23.00 uur, als de laatste bel klinkt?','Aan wie zou jij het geheim van de verzegelde envelop nooit toevertrouwen?','Waarvoor zou jij een groepslid verraden als de rekening € 0,00 bedraagt?','Je handtekening staat op de bon. Hoe verdedig je je als de groep jou beschuldigt?'];
 const dates=['2027-01-10','2027-01-24','2027-02-07','2027-02-21','2027-03-07','2027-03-21','2027-03-25'];
 const labels=['Het toelatingsverhoor','De persoonlijkheidstest','De geheime stemming','Het verdwenen fotoarchief','Post van het genootschap','De laatste waarschuwing','Het reisarchief'];
-const gates={mystery:'2027-03-25',planning:'2027-04-22',team:'2027-05-06',missions:'2027-05-06',witness:'2027-05-06',ranking:'2027-05-06'};
+const gates={info:'2027-04-08',mystery:'2027-03-25',planning:'2027-04-22',team:'2027-05-06',missions:'2027-05-06',witness:'2027-05-06',ranking:'2027-05-06'};
 const activities=['Wie verkoopt per ongeluk ons geheim voor een bitterbal?','Wie komt met elf alibi’s voor vijf minuten?','Wie krijgt de hele groep om 03.00 uur nog op de dansvloer?'];
 function el(tag,txt='',cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=txt;return e}
 function btn(txt,fn,cls=''){let b=el('button',txt,cls);b.type='button';b.onclick=fn;return b}
@@ -13,11 +13,11 @@ function date(d){return new Date(d+'T12:00Z').toLocaleDateString('nl-NL',{day:'n
 function me(){return data?.members.find(p=>p.id===ctx?.id)}
 function stage(){return data?dates.filter(d=>data.day>=d).length:0}
 function locked(view){return !!(gates[view]&&(!data||(!data.staff&&data.day<gates[view])))}
-function locks(){
+function locks(){ $('concept46').hidden=!data?.staff;
  for(const b of document.querySelectorAll('button[data-view]')){
  const v=b.dataset.view;if(!gates[v])continue;
  b.disabled=locked(v);b.classList.toggle('locked43',b.disabled);
- if(b.disabled){b.title='Opent op '+date(gates[v]);b.setAttribute('aria-label',b.textContent+' · '+b.title);b.dataset.unlock=b.title}
+ if(b.disabled){b.title='Opent op '+date(gates[v]);b.setAttribute('aria-label',(b.querySelector('strong')?.textContent||b.textContent)+' · '+b.title);b.dataset.unlock=b.title}
  else if(b.dataset.unlock){b.removeAttribute('aria-label');b.removeAttribute('title');delete b.dataset.unlock}
  }
  $('nextEvent').classList.toggle('quiet43',locked('planning'));
@@ -25,6 +25,7 @@ function locks(){
  $('points').parentElement.classList.toggle('quiet43',locked('ranking'));
  $('points').parentElement.parentElement.classList.toggle('one43',locked('ranking'));
  $('pack9').parentElement.classList.toggle('quiet43',!!(!data||(!data.staff&&data.day<'2027-04-08')));
+ $('packStatus46').hidden=!!(data&&(data.staff||data.day>='2027-04-08'));
  $('release43').hidden=!!!(!data||(!data.staff&&data.day<'2027-04-08'));
  $('stats40').classList.toggle('quiet43',locked('missions'));$('place40').classList.toggle('quiet43',locked('ranking'));
 }
@@ -107,7 +108,7 @@ function archive(box){
 function render(){
  const p=me();if(!p)return;
  const k=stage(),box=$('story43'),summary=$('summary43');box.replaceChildren();summary.replaceChildren();
- summary.append(el('p','MOOSHOAFZENGERS · '+p.role.toUpperCase(),'eyebrow'),el('h2',p.name+', je wordt verwacht.'),el('p',!p.answers?'Beantwoord zes vragen voor je persoonlijke dossier.':k?labels[k-1]:'De eerste envelop opent op 10 januari.'),btn(!p.answers?'Naar het verhoor':'Bekijk de voorpret',()=>showGameView('club')));
+ summary.append(el('p',p.role,'eyebrow'),el('h2',!p.answers?'Je eerste stap':k?labels[k-1]:'Je dossier is compleet'),el('p',!p.answers?'Beantwoord zes vragen. De groep kan je antwoorden lezen. Dit levert geen punten op.':'In het ledenboek vind je de hele groep en de voorpret.'),btn(!p.answers?'Start mijn verhoor':'Open het ledenboek',()=>showGameView('club')));
  $('private43').replaceChildren(el('summary','Alleen voor jou · '+p.role),el('p',data.note||'Je persoonlijke bericht wordt op 7 maart vrijgegeven. De geheime spelrol verschijnt in het dossier na de loting en opening.'));
  $('refresh43').hidden=false;editor();directory();locks();
  $('share43').hidden=false;$('erase43').hidden=!p.hasPhoto;
@@ -126,10 +127,10 @@ function render(){
 function notify(){
  if(!data||!ctx)return;
  const k=stage();if(!$('view-club').hidden)ctx.store('seen43',String(k));
- ctx.alert('club',k>Number(ctx.get('seen43'))?'Nieuw · '+labels[k-1]:null)
+ ctx.alert('club',k>1&&k>Number(ctx.get('seen43'))?'Nieuw · '+labels[k-1]:null)
 }
 async function start(c){
- ctx=c;const t=run;try{const x=await request('read');if(!x?.members||t!==run)return;data=x;window.Edition44.clock(x.day);render();if(me()&&!me().answers&&!c.get('first43')){c.store('first43','1');showGameView('club')}
+ ctx=c;const t=run;try{const x=await request('read');if(!x?.members||t!==run)return;data=x;window.Edition44.clock(x.day);render();
  if(x.members.some(v=>v.hasPhoto)){const result=await request('photos');if(t!==run||!result)return;photos=result;directory();if(photos[c.id]&&!c.get('face'))c.syncPhoto(photos[c.id])}
  }catch(e){if(t===run)error(e)}
 }
