@@ -20,7 +20,7 @@ function draw(){
  line('Jij herkent het handschrift.',1007,'italic 38px Georgia, serif');
  line('6  –  9   M E I   2 0 2 7',1152,'bold 39px sans-serif',gold);
  line('D E   M O O S H O A F Z E N G E R S',1242,'24px sans-serif');
- msg.value=name+', wie heeft de twaalfde stoel gereserveerd?\n\nJe persoonlijke uitnodiging voor 6–9 mei 2027 ligt klaar. Open deze link op de telefoon waarmee je gaat spelen.\n\n'+new URL('04_test_login.html?v=46',location.href).href+'\n\nPlak je persoonlijke code en tik op ‘Open mijn uitnodiging’. Je krijgt de code apart. Je hebt geen wachtwoord nodig.\n\nHoud de bestemming nog even voor jezelf. Iedereen mag de drie zegels zelf verbreken.\n\nDe Mooshoafzengers'
+ msg.value=name+', wie heeft de twaalfde stoel gereserveerd?\n\nJe persoonlijke uitnodiging voor 6–9 mei 2027 ligt klaar. Open deze link op de telefoon waarmee je gaat spelen.\n\n'+new URL('04_test_login.html?v=47',location.href).href+'\n\nKies ‘Ik ben nieuw’. Plak de code die je apart krijgt. Koppel je e-mailadres en kies een wachtwoord. Als je een bevestigingsmail krijgt, open dan eerst de link daarin.\n\nHoud de bestemming nog even voor jezelf. Iedereen mag de drie zegels zelf verbreken.\n\nDe Mooshoafzengers'
 }
 select.onchange=draw;
 $('png45').onclick=()=>{const a=document.createElement('a');a.href=canvas.toDataURL();a.download='Weekend-Wars-'+select.value+'.png';a.click()};
